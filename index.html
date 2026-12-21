@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>젤리 성장 필름</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="크레스티드 게코 젤리의 성장 기록">
+<meta name="theme-color" content="#2b1a12">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="젤리"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2b1a12;--deep:#1c100a;--up:#3d281c;--ink:#fbf3dc;--soft:#cdb79f;--line:#6b4d3a;--cream:#f6e7b4;--lcd:#bdb5cc;--seg:#231d2e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+button:hover{background:var(--up)}button:disabled{opacity:.5;cursor:default}
+.main{background:var(--cream);color:var(--deep);border-color:var(--cream);font-weight:700}.main:hover{background:#fff6d2}
+:focus-visible{outline:3px solid var(--lcd);outline-offset:2px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.1;margin:0}
+#view{display:grid;gap:16px}
+#stage{position:relative;aspect-ratio:4/3;width:100%;max-height:66vh;background:var(--deep);border-radius:10px;overflow:hidden}
+#stage button{position:absolute;top:50%;width:48px;height:48px;margin-top:-24px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:#1c100acc;color:var(--ink)}#stage button:hover{background:var(--deep)}#stage button:disabled{opacity:.3}#prev{left:10px}#next{right:10px}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+.info{display:grid;gap:12px;align-content:start}
+.lcd{background:var(--lcd);border-radius:8px;padding:14px 16px;display:flex;justify-content:flex-end;align-items:flex-end;gap:8px;color:var(--seg);font-weight:700;box-shadow:inset 0 3px 8px #0005}
+#seg{height:68px;max-width:85%}
+#when{font-size:20px;font-weight:700;line-height:1.3}#age,#memo{color:var(--soft)}#memo{overflow-wrap:anywhere}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0;border-top:1px solid var(--line);padding-top:12px}
+dt{color:var(--soft);font-size:14px}dd{margin:0;font-size:20px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+@media(min-width:860px){#view{grid-template-columns:minmax(0,1fr) 290px;gap:24px}#stage{max-height:none}}
+#empty{padding:64px 20px;text-align:center;background:var(--deep);border-radius:10px}
+#msg{color:var(--cream);min-height:0;margin:0 0 10px}
+</style>
+<header><h1>젤리 성장 필름</h1></header>
+<p id="msg" role="status" hidden></p>
+<div id="empty"><p id="emptyText">사진을 불러오는 중이에요.</p></div>
+<section id="view" hidden>
+ <div id="stage"><canvas id="cv" role="img" aria-label="몸무게 측정 사진"></canvas><button id="prev" aria-label="이전 사진"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="next" aria-label="다음 사진"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+ <div class="info">
+  <div class="lcd"><svg id="seg" role="img"></svg><span>g</span></div>
+  <div><div id="when"></div><div id="age"></div><div id="memo"></div></div>
+  <dl><div><dt>직전 측정보다</dt><dd id="dPrev"></dd></div><div><dt>첫 사진보다</dt><dd id="dFirst"></dd></div></dl>
+  <div class="row"><button id="play" class="main">재생</button><button id="speed">보통 속도</button><button id="mode" aria-pressed="false">원본 보기</button></div>
+ </div>
+</section>
+<style>
+#lower{margin-top:20px}
+#chart{display:block;width:100%;height:190px;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+#chart text{fill:var(--soft);font-size:13px;text-anchor:middle}#chart .w{fill:var(--ink);font-weight:700;font-size:14px}
+#chart .p{fill:var(--lcd);font-weight:700}#cast{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-top:6px}#fcText{margin:0;flex:1 1 260px;color:var(--soft);font-size:15px}#fcText b{color:var(--ink)}
+#strip{display:flex;gap:10px;overflow-x:auto;padding:14px 4px;scroll-snap-type:x proximity}
+#strip button{flex:0 0 116px;padding:0 0 8px;height:auto;text-align:left;overflow:hidden;border:2px solid transparent;background:var(--up);scroll-snap-align:center;font-size:14px;line-height:1.35}
+#strip button[aria-current=true]{border-color:var(--cream)}
+#strip img{display:block;width:100%;height:116px;object-fit:cover;margin-bottom:6px}
+#strip b,#strip span{display:block;padding:0 8px}#strip b{font-size:16px}#strip span{color:var(--soft)}
+</style>
+<section id="lower" hidden>
+ <svg id="chart" role="slider" tabindex="0" aria-label="시간 이동" aria-valuemin="1"></svg>
+ <div id="cast"><p id="fcText"></p><button id="fcBtn" aria-pressed="true">예측 선 끄기</button></div>
+ <div id="strip"></div>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),HATCH='2026-06-18',NS='http://www.w3.org/2000/svg';
+let shots=[],t=0,playing=false,orig=false,sp=1,pos=[],clock=0,shown=-1;
+const SP=[['느린 속도',.55],['보통 속도',1],['빠른 속도',2]],imgs=new Map();
+const day=s=>{const[a,b,c]=s.split('-').map(Number);return Date.UTC(a,b-1,c)/864e5};
+const today=()=>{const d=new Date();return[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const nice=s=>{const[a,b,c]=s.split('-').map(Number);return`${a}년 ${b}월 ${c}일`};
+const sign=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n).toFixed(1)+' g';
+const url=s=>s.asset;
+const say=m=>{$('msg').textContent=m;$('msg').hidden=!m};
+const P=['nose','tail','l','r'],aligned=p=>p&&P.every(k=>Array.isArray(p[k]));
+// 날짜순. 날짜 없는 사진은 몸무게로 자리를 추정한다.
+function sort(a){const d=a.filter(s=>s.date).sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:(x.at||0)-(y.at||0));
+ for(const s of a.filter(s=>!s.date).sort((x,y)=>x.w-y.w)){const i=d.findIndex(o=>o.w>s.w);i<0?d.push(s):d.splice(i,0,s)}return d}
+function pic(s){let o=imgs.get(s.asset);if(!o){o={im:new Image()};imgs.set(s.asset,o);
+ o.im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=20;c.getContext('2d').drawImage(o.im,0,0,20,20);o.tiny=c;o.ok=true;draw()};
+ o.im.onerror=()=>say('사진 일부를 불러오지 못했어요. 새로고침해 주세요.');o.im.src=url(s)}return o}
+const cv=$('cv'),cx=cv.getContext('2d');
+function paint(s,alpha){const o=pic(s);if(!o.ok)return;const W=cv.width,H=cv.height,im=o.im,w=im.naturalWidth,h=im.naturalHeight;
+ cx.globalAlpha=alpha;cx.imageSmoothingQuality='high';cx.drawImage(o.tiny,-W*.1,-H*.1,W*1.2,H*1.2);cx.fillStyle='#1c100a99';cx.fillRect(0,0,W,H);
+ cx.save();
+ if(!orig&&aligned(s.pts)){const q=k=>[s.pts[k][0]*w,s.pts[k][1]*h],n=q('nose'),b=q('tail'),l=q('l'),r=q('r');
+  const k=.62*W/Math.max(1,Math.hypot(r[0]-l[0],r[1]-l[1]));
+  cx.translate(W*.54,H*.5);cx.rotate(-Math.atan2(b[1]-n[1],b[0]-n[0]));cx.scale(k,k);cx.translate(-b[0],-b[1]);cx.drawImage(im,0,0)
+ }else{const k=Math.min(W/w,H/h);cx.drawImage(im,(W-w*k)/2,(H-h*k)/2,w*k,h*k)}
+ cx.restore();cx.globalAlpha=1}
+function draw(){if(!shots.length)return;const i=Math.min(shots.length-1,Math.floor(t)),f=t-i;let a=Math.max(0,Math.min(1,(f-.2)/.6));a=a*a*(3-2*a);
+ cx.clearRect(0,0,cv.width,cv.height);paint(shots[i],1);if(shots[i+1]){a?paint(shots[i+1],a):pic(shots[i+1])}
+ const c=Math.round(t);if(c!==shown){shown=c;info()}head()}
+const SEG=['abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg'],SH={a:[4,0,20,5],b:[23,3,5,21],c:[23,27,5,21],d:[4,46,20,5],e:[0,27,5,21],f:[0,3,5,21],g:[4,23,20,5]};
+function lcd(v){let x=0,h='';for(const ch of v.toFixed(1)){if(ch=='.'){h+=`<rect x="${x-3}" y="46" width="5" height="5"/>`;x+=5;continue}
+ for(const k in SH){const[a,b,c,d]=SH[k];h+=`<rect x="${x+a}" y="${b}" width="${c}" height="${d}" rx="2" opacity="${SEG[+ch].includes(k)?1:.07}"/>`}x+=36}
+ $('seg').setAttribute('viewBox',`0 0 ${x-7} 51`);$('seg').setAttribute('fill','#231d2e');$('seg').setAttribute('aria-label',v.toFixed(1));$('seg').innerHTML=h}
+function info(){const s=shots[shown];if(!s)return;$('prev').disabled=!shown;$('next').disabled=shown===shots.length-1;lcd(s.w);$('when').textContent=s.date?nice(s.date):'촬영일 미입력';
+ const n=s.date?day(s.date)-day(HATCH):0;$('age').textContent=s.date?(n>=0?`태어난 지 ${n}일`:''):'순서는 몸무게로 추정했어요';$('memo').textContent=s.memo||'';
+ $('dPrev').textContent=shown?sign(s.w-shots[shown-1].w):'첫 기록';$('dFirst').textContent=shown?sign(s.w-shots[0].w):'기준';
+ [...$('strip').children].forEach((b,i)=>{b.setAttribute('aria-current',i===shown);if(i===shown){const p=$('strip');p.scrollTo({left:b.offsetLeft-p.offsetLeft-p.clientWidth/2+58,behavior:playing?'auto':'smooth'})}});
+ const c=$('chart');c.setAttribute('aria-valuenow',shown+1);c.setAttribute('aria-valuemax',shots.length);c.setAttribute('aria-valuetext',`${s.date?nice(s.date):'날짜 없음'}, ${s.w.toFixed(1)} g`)}
+const at=u=>{const i=Math.min(pos.length-1,Math.floor(u)),f=u-i,a=pos[i],b=pos[i+1]||a;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
+const HZ=30;let fcOn=true;
+// 최근 6번 측정의 직선 추세를 마지막 측정값에서 이어 그린다. 범위는 추세에서 벗어난 정도의 약 2배.
+function forecast(){const n=shots.length;if(n<2||!shots.every(s=>s.date))return null;const r=shots.slice(-6),X=r.map(s=>day(s.date)),Y=r.map(s=>s.w),m=r.length,mx=X.reduce((a,b)=>a+b)/m,my=Y.reduce((a,b)=>a+b)/m;
+ const xx=X.reduce((a,x)=>a+(x-mx)**2,0),now=day(today()),d=X[m-1];if(!xx||d>now)return null;const k=X.reduce((a,x,i)=>a+(x-mx)*(Y[i]-my),0)/xx;
+ const v=m>2?X.reduce((a,x,i)=>a+(Y[i]-my-k*(x-mx))**2,0)/(m-2):null,w=Y[m-1];
+ const on=q=>{const h=q-d,y=Math.max(0,w+k*h),e=v===null?null:Math.max(.1,2*Math.sqrt(v+h*h*v/xx));return{d:q,y,lo:e===null?null:Math.max(0,y-e),hi:e===null?null:y+e}};
+ return{k,d,w,m,now:on(now),end:on(now+HZ)}}
+function castText(f){const p=$('fcText');$('fcBtn').hidden=!f;if(!f){p.textContent=shots.length<2?'사진이 두 장 이상이면 몸무게를 예측해요.':shots.every(s=>s.date)?'':'모든 사진에 날짜를 넣으면 몸무게를 예측해요.';return}
+ const b=t=>{const e=document.createElement('b');e.textContent=t;return e},g=o=>`약 ${o.y.toFixed(1)} g`,r=o=>o.lo===null?'':` (대략 ${o.lo.toFixed(1)}~${o.hi.toFixed(1)} g)`;
+ p.replaceChildren('오늘 예상 ',b(g(f.now)),r(f.now)+`, ${HZ}일 뒤 `,b(g(f.end)),r(f.end)+`. 최근 ${f.m}번 측정의 추세(하루 ${f.k<0?'−':'+'}${Math.abs(f.k).toFixed(2)} g)로 계산했어요.`)}
+$('fcBtn').onclick=()=>{fcOn=!fcOn;$('fcBtn').textContent=fcOn?'예측 선 끄기':'예측 선 켜기';$('fcBtn').setAttribute('aria-pressed',fcOn);$('fcText').hidden=!fcOn;chart()};
+function chart(){const c=$('chart'),W=c.clientWidth,n=shots.length;if(!W||!n)return;const x0=34,x1=W-34,fc=forecast(),F=fcOn?fc:null,ws=shots.map(s=>s.w).concat(F?[F.now,F.end].flatMap(o=>[o.y,o.lo??o.y,o.hi??o.y]):[]),lo=Math.min(...ws),hi=Math.max(...ws);
+ const all=shots.every(s=>s.date),d0=all&&day(shots[0].date),dr=all&&(F?F.end.d:day(shots[n-1].date))-d0,px=q=>x0+(x1-x0)*(q-d0)/dr,py=w=>hi==lo?80:120-82*(w-lo)/(hi-lo);castText(fc);
+ pos=shots.map((s,i)=>[n<2?W/2:x0+(x1-x0)*(dr?(day(s.date)-d0)/dr:i/(n-1)),py(s.w)]);
+ let h=`<line x1="0" x2="${W}" y1="142" y2="142" stroke="#6b4d3a"/><polyline points="${pos.map(p=>p.join()).join(' ')}" fill="none" stroke="#f6e7b4" stroke-width="3" stroke-linejoin="round"/><line id="ph" y1="8" y2="142" stroke="#bdb5cc" stroke-width="2"/>`,last=-99;
+ if(F){const a=px(F.d),b=px(F.now.d),e=px(F.end.d),A=py(F.w);let g='';if(F.end.lo!==null)g+=`<path d="M${a} ${A}L${b} ${py(F.now.hi)}L${e} ${py(F.end.hi)}L${e} ${py(F.end.lo)}L${b} ${py(F.now.lo)}Z" fill="#bdb5cc" opacity=".18"/>`;
+  g+=`<line x1="${b}" x2="${b}" y1="${py(F.now.y)}" y2="164" stroke="#bdb5cc" stroke-dasharray="2 4"/><path d="M${a} ${A}L${e} ${py(F.end.y)}" stroke="#bdb5cc" stroke-width="3" stroke-dasharray="7 6" fill="none"/>`;
+  for(const[x,o]of[[b,F.now],[e,F.end]])g+=`<circle cx="${x}" cy="${py(o.y)}" r="5" fill="#2b1a12" stroke="#bdb5cc" stroke-width="2.5"/>`;
+  const z=new Date(F.end.d*864e5);g+=`<text class="p" x="${b+17}" y="${py(F.now.y)+21}">${F.now.y.toFixed(1)}</text><text class="p" x="${b}" y="179">오늘</text><text class="p" x="${e}" y="${py(F.end.y)-13}">${F.end.y.toFixed(1)}</text><text x="${e}" y="161">${z.getUTCMonth()+1}/${z.getUTCDate()}</text>`;h=g+h}
+ pos.forEach((p,i)=>{h+=`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#f6e7b4"/>`;if(p[0]-last>52){last=p[0];const s=shots[i],d=s.date?s.date.split('-').slice(1).map(Number).join('/'):'날짜 없음';h+=`<text class="w" x="${p[0]}" y="${p[1]-13}">${s.w.toFixed(1)}</text><text x="${p[0]}" y="161">${d}</text>`}});
+ c.innerHTML=h+'<circle id="pd" r="9" fill="#bdb5cc" stroke="#1c100a" stroke-width="3"/>';head()}
+function head(){const l=$('ph');if(!l||!pos.length)return;const[x,y]=at(Math.min(t,pos.length-1));l.setAttribute('x1',x);l.setAttribute('x2',x);l.setAttribute('y1',y);$('pd').setAttribute('cx',x);$('pd').setAttribute('cy',y)}
+function strip(){$('strip').replaceChildren(...shots.map((s,i)=>{const b=document.createElement('button'),m=new Image(),w=document.createElement('b'),d=document.createElement('span');m.loading='lazy';m.alt='';m.src=url(s);w.textContent=s.w.toFixed(1)+' g';d.textContent=s.date||'날짜 없음';b.append(m,w,d);b.onclick=()=>{stop();go(i)};return b}))}
+function go(v){t=Math.max(0,Math.min(shots.length-1,v));draw()}
+let goal=null;
+function step(k){const g=Math.max(0,Math.min(shots.length-1,(goal??Math.round(t))+k));stop();if(matchMedia('(prefers-reduced-motion:reduce)').matches)return go(g);
+ goal=g;const a=t,t0=performance.now(),mv=now=>{if(goal!==g)return;const f=Math.min(1,Math.max(0,now-t0)/450);if(f===1)goal=null;go(a+(g-a)*f);if(f<1)requestAnimationFrame(mv)};requestAnimationFrame(mv)}
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+function stop(){goal=null;playing=false;$('play').textContent='재생'}
+function tick(now){if(!playing)return;const dt=Math.min(100,now-clock);clock=now;t+=dt/1700*SP[sp][1];if(t>=shots.length-1){t=shots.length-1;stop()}draw();if(playing)requestAnimationFrame(tick)}
+function render(keep){const has=shots.length>0;$('view').hidden=$('lower').hidden=!has;$('empty').hidden=has;if(!has){$('emptyText').textContent='아직 사진이 없어요.';return}
+ const i=shots.findIndex(s=>s.id===keep);t=i>=0?i:Math.min(t,shots.length-1);shown=-1;$('play').disabled=shots.length<2;strip();size();chart();draw()}
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(w&&(cv.width!==w||cv.height!==h)){cv.width=w;cv.height=h}}
+const ro=new ResizeObserver(()=>{size();chart();if(shots.length)draw()});ro.observe($('stage'));ro.observe($('chart'));
+$('play').onclick=()=>{if(playing)return stop();if(t>=shots.length-1)t=0;playing=true;$('play').textContent='멈춤';clock=performance.now();requestAnimationFrame(tick)};
+$('speed').onclick=()=>{sp=(sp+1)%3;$('speed').textContent=SP[sp][0]};
+$('mode').onclick=()=>{orig=!orig;$('mode').textContent=orig?'젤리 맞춰 보기':'원본 보기';$('mode').setAttribute('aria-pressed',orig);draw()};
+const c=$('chart');function scrub(e){const x=e.clientX-c.getBoundingClientRect().left;if(x<=pos[0][0])return go(0);for(let i=0;i<pos.length-1;i++)if(x<=pos[i+1][0])return go(i+(x-pos[i][0])/Math.max(1,pos[i+1][0]-pos[i][0]));go(pos.length-1)}
+c.onpointerdown=e=>{stop();c.setPointerCapture(e.pointerId);scrub(e)};c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))scrub(e)};
+c.onpointerup=()=>go(Math.round(t));
+addEventListener('keydown',e=>{if(!shots.length)return;const k={ArrowLeft:-1,ArrowRight:1}[e.key];if(k){e.preventDefault();step(k)}else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}});
+fetch('shots.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw r;return r.json()}).then(a=>{shots=sort(a.map((s,i)=>({...s,id:s.photo,asset:s.photo,at:i})));t=Math.max(0,shots.length-1);render()})
+ .catch(()=>{$('emptyText').textContent='기록을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.'});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
